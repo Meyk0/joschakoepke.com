@@ -80,13 +80,17 @@ export interface ResumeExperience {
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
 
+const connectlyRole = "Chief Product Officer";
+const connectlyCompany = "Connectly AI";
+const previousConnectlyRole = "Head of Product";
+
 export const bio: Bio = {
   name: "Joscha Koepke",
-  role: "Head of Product",
-  company: "Connectly AI",
+  role: connectlyRole,
+  company: connectlyCompany,
   location: "San Francisco, CA",
   summary:
-    "AI product leader. Led Connectly\u2019s agent platform from inception to $10M+ ARR, powering 40M+ monthly messages for enterprise retailers globally. Previously Global Product Lead at Google for online-to-offline ads, scaling from beta to 9-digit ARR across 20+ countries.",
+    `${connectlyRole} at ${connectlyCompany}. Led Connectly\u2019s agent platform from inception to $10M+ ARR, powering 40M+ monthly messages for enterprise retailers globally. Previously Global Product Lead at Google for online-to-offline ads, scaling from beta to 9-digit ARR across 20+ countries.`,
   tags: ["product", "ai", "agents", "llm-eval", "personalization", "mcp"],
 };
 
@@ -148,7 +152,18 @@ export const manifesto: ManifestoEntry[] = [
   },
 ];
 
+export const featuredProjectName = "Conversational Ads";
+
 export const projects: Project[] = [
+  {
+    name: featuredProjectName,
+    type: "side",
+    status: "shipped",
+    description:
+      "What if an ad could prove it solves your problem? An interactive exploration of contextual advertising, product verification and when to stop selling.",
+    tech: ["Next.js", "TypeScript"],
+    url: "/conversational-ads",
+  },
   {
     name: "Connectly AI Agents",
     type: "work",
@@ -242,8 +257,8 @@ export const experience: ExperienceEntry[] = [
   {
     hash: "a1b2c3d",
     date: "2021\u2013present",
-    message: "Head of Product @ Connectly AI",
-    body: "Series B (Alibaba, Unusual Ventures). Scaled agent platform from inception to $10M+ ARR, 40M+ monthly messages. Led Product & Design team of 5.",
+    message: `${bio.role} @ ${bio.company}`,
+    body: `Previously ${previousConnectlyRole}. Series B (Alibaba, Unusual Ventures). Scaled agent platform from inception to $10M+ ARR, 40M+ monthly messages. Led Product & Design team of 5.`,
     branch: "main",
   },
   {
@@ -356,10 +371,10 @@ export const resume: ResumeData = {
   ],
   experience: [
     {
-      company: "Connectly AI",
-      role: "Head of Product",
+      company: bio.company,
+      role: bio.role,
       dates: "04/2021 \u2013 Present",
-      context: "Series B \u00B7 Investors: Alibaba, Unusual Ventures",
+      context: `Previously ${previousConnectlyRole} \u00B7 Series B \u00B7 Investors: Alibaba, Unusual Ventures`,
       bullets: [
         "Designed and shipped agent memory and personalization: per-session context summaries stored in Postgres, injected into key LLM calls (router, response generator, agent loops) for cross-session continuity. Architected around enterprise privacy requirements (consent, data minimization, retention, auditability), reducing time-to-checkout for returning customers on sales agents by ~3 min.",
         "Built and owned the AI evaluation platform: simulations, LLM-as-judge scoring, and telemetry to diagnose funnel drop-offs. Translated insights into checkout, discount, and personalization improvements, doubling direct in-thread purchases per session since Oct 2025.",

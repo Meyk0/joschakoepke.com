@@ -29,7 +29,7 @@ import type {
   Shortcut,
   WindowState,
 } from "@/components/desktop/types";
-import { projects } from "@/content/data";
+import { featuredProjectName } from "@/content/data";
 import { TerminalAppId } from "@/lib/commands";
 import {
   analyticsDestination,
@@ -120,9 +120,7 @@ export default function DesktopShell() {
   const [mobilePanel, setMobilePanel] = useState<TerminalAppId | null>(null);
   const [spotlightOpen, setSpotlightOpen] = useState(false);
   const [spotlightQuery, setSpotlightQuery] = useState("");
-  const [selectedProjectName, setSelectedProjectName] = useState(
-    projects[3]?.name ?? projects[0]?.name ?? ""
-  );
+  const [selectedProjectName, setSelectedProjectName] = useState(featuredProjectName);
   const [agentQuestion, setAgentQuestion] = useState("");
   const [agentAnswer, setAgentAnswer] = useState<AgentAnswer | null>(null);
   const [agentLoading, setAgentLoading] = useState(false);

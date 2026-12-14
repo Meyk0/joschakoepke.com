@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import { Analytics } from "@vercel/analytics/next";
+import { bio } from "@/content/data";
 import "./globals.css";
 import "@/styles/desktop-shell.css";
 import "@/styles/app-windows.css";
@@ -42,11 +43,11 @@ export const metadata: Metadata = {
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "Person",
-  name: "Joscha Koepke",
-  jobTitle: "Head of Product",
+  name: bio.name,
+  jobTitle: bio.role,
   worksFor: {
     "@type": "Organization",
-    name: "Connectly AI",
+    name: bio.company,
   },
   url: "https://joschakoepke.com",
   sameAs: [

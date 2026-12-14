@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import Terminal from "@/components/Terminal";
@@ -10,6 +11,7 @@ import {
   bio,
   contact,
   featuredArticles,
+  featuredProjectName,
   mcpTools,
   openToWork,
   projects,
@@ -297,7 +299,7 @@ function ProjectsWindow({
 }) {
   const selected =
     projects.find((project) => project.name === selectedProjectName) ??
-    projects[3] ??
+    projects.find((project) => project.name === featuredProjectName) ??
     projects[0];
 
   useEffect(() => {
@@ -351,16 +353,21 @@ function ProjectsWindow({
         <div className="window-kicker">{selected.type} project</div>
         <h1>{selected.name}</h1>
         <p>{selected.description}</p>
-        {selected.url && (
-          <TrackedLink
-            href={selected.url}
-            className="primary-link"
-            eventName="project_outbound_click"
-            eventParams={{ project: normalizeAnalyticsLabel(selected.name) }}
-          >
-            Open project
-          </TrackedLink>
-        )}
+        {selected.url &&
+          (selected.name === featuredProjectName ? (
+            <Link href={selected.url} className="primary-link">
+              Open prototype
+            </Link>
+          ) : (
+            <TrackedLink
+              href={selected.url}
+              className="primary-link"
+              eventName="project_outbound_click"
+              eventParams={{ project: normalizeAnalyticsLabel(selected.name) }}
+            >
+              Open project
+            </TrackedLink>
+          ))}
       </section>
     </div>
   );

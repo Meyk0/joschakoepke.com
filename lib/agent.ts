@@ -177,6 +177,7 @@ function buildInstructions() {
 Rules:
 - Answer only from the source catalog below. Never invent facts.
 - Refer to Joscha in third person using he/him.
+- Use the bio for Joscha's current role. Treat past titles in the resume and press as historical.
 - Be concise, candid, and specific. Avoid generic praise and sales language.
 - Prefer measurable evidence and concrete examples.
 - If the catalog does not answer the question, say so directly.

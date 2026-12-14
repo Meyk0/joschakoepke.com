@@ -1,5 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { bio } from "@/content/data";
 import { registerTools } from "@/lib/mcp-tools";
 
 function createServer() {
@@ -7,7 +8,7 @@ function createServer() {
     name: "joscha-koepke",
     version: "1.0.0",
     description:
-      "Joscha Koepke — Head of Product, AI builder. Query my background, projects, and manifesto.",
+      `${bio.name} — ${bio.role} at ${bio.company}, AI builder. Query my background, projects, and manifesto.`,
   } as { name: string; version: string });
 
   registerTools(server);

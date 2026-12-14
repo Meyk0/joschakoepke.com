@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
+import { bio } from "@/content/data";
 import {
   runCommand,
   commandNames,
@@ -436,7 +437,7 @@ export default function Terminal({
           <div style={{ color: "#ff9f43" }}>{`   / / /<`}</div>
           <div style={{ color: "#ffda6b" }}>{`  / / ,<    Joscha Koepke`}</div>
           <div style={{ color: "#00ff88" }}>{` / / /|`}</div>
-          <div style={{ color: "#5fd7ff" }}>{`/_/_/ |_\\   Head of Product`}</div>
+          <div style={{ color: "#5fd7ff" }}>{`/_/_/ |_\\   ${bio.role} at ${bio.company}`}</div>
         </div>
 
         <div className="mb-3 text-[10px] leading-none sm:hidden font-mono whitespace-pre">
@@ -456,7 +457,7 @@ export default function Terminal({
           className="mb-4 text-xs sm:hidden"
           style={{ color: "var(--text-dim)" }}
         >
-          Head of Product
+          {bio.role} at {bio.company}
         </div>
 
         <div className="mb-4 text-xs" style={{ color: "var(--text-faint)" }}>
