@@ -1,0 +1,35 @@
+.cost {
+  padding: 12px 20px 14px;
+  background: #f5f6f8;
+  border-radius: 14px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.controls, .choices { display: flex; align-items: center; justify-content: space-between; }
+.controls { gap: 8px; color: #565d68; }
+.choices { padding: 3px; border-radius: 12px; background: #e7e9ec; }
+.choices button { font-weight: 500; padding: 7px 16px; border-radius: 9px; }
+.choices button[aria-pressed=true] { background: white; color: #202124; box-shadow: 0 1px 4px #2222; }
+.choices button:hover { color: #101010; }
+.result { margin-top: 12px; }
+.row { display: grid; grid-template-columns: 80px 1fr 38px; align-items: center; gap: 12px; }
+.row + .row { margin-top: 9px; }
+.row strong { text-align: right; }
+.track { border-radius: 3px; background: #e6e8ed; }
+.track div { height: 12px; border-radius: inherit; background: #485d79; transition: width .33s ease-out; }
+.row + .row .track div { background: #e66a28; }
+.result p { margin-top: 12px; padding-top: 10px; border-top: 1px solid #dee1e6; font-weight: 600; text-align: center; }
+@media (max-width: 700px) {
+  .cost { padding: 10px 14px; font-size: 13px; }
+  .controls { flex-direction: column; }
+  .choices { width: 100%; }
+  .choices button { flex: 1; padding: 8px 0; }
+  .row { gap: 6px; grid-template-columns: 66px 1fr 32px; }
+  .track div { height: 10px; }
+}
+@media (max-height: 745px) {
+  .cost { padding: 7px 10px; }
+  .controls { gap: 5px; }
+  .result, .row + .row { margin-top: 6px; }
+  .result p { padding-top: 6px; margin-top: 6px; }
+}
