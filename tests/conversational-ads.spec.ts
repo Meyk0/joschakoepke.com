@@ -2,9 +2,32 @@ import { expect, test, type Page } from "@playwright/test";
 import { atlas, backpack, eligible, fits, flights, limitForBoth, suitcase } from "../app/conversational-ads/fit";
 
 const route = "/conversational-ads";
-const tryButton = (page: Page) => page.getByRole("button", { name: "Try the Atlas Mini" });
-const send = (page: Page) => page.getByRole("button", { name: /Actually, I have a backpack/ });
+const tryButton = (page: Page) => page.getByRole("button", { name: "Check Atlas Mini’s fit" });
+const compare = (page: Page) => page.getByRole("button", { name: "Compare my suitcase" });
+const product = (page: Page) => page.getByRole("button", { name: "View product" });
+const send = (page: Page) => page.getByRole("button", { name: /Check my backpack/ });
 const ad = (page: Page) => page.getByRole("complementary", { name: "Sponsored by Atlas Travel" });
+
+async function expectBackpackResult(page: Page) {
+  const result = page.getByRole("status");
+  await expect(result.getByText("Your backpack fits both flights.")).toBeVisible();
+  const message = result.getByText(/\b(?:I|my)\b.*\bbackpack\b/i);
+  await expect(message).toBeVisible();
+  await expect(message).toContainText("38 × 28 × 18 cm");
+  await expect(result.getByRole("link")).toHaveCount(2);
+  await expect(result.getByText("Fits", { exact: true })).toHaveCount(2);
+  for (const flight of flights) {
+    const carrierLink = page.getByRole("link", { name: flight.carrier, exact: true });
+    const verdict = result.getByRole("listitem").filter({ has: carrierLink });
+    const source = verdict.getByRole("link");
+    await expect(source).toBeVisible();
+    await expect(source).toHaveAttribute("href", flight.source);
+    await expect(verdict.getByText("Fits", { exact: true })).toBeVisible();
+  }
+  await expect(ad(page)).toHaveCount(0);
+  await expect(product(page)).toHaveCount(0);
+  await expect(page.getByRole("main")).not.toContainText(/Atlas|sponsored|£39/i);
+}
 
 test("the offer must meet every limit and fill an unmet need", () => {
   expect(limitForBoth(flights)).toEqual([40, 30, 20]);
@@ -24,7 +47,7 @@ test.beforeEach(async ({ page }) => {
   await page.route(/googletagmanager|google-analytics|_vercel\/insights/, route => route.abort());
 });
 
-test("try, compare, follow up and replay without changing the independent answer", async ({ page }) => {
+test("try, preview, compare, follow up and replay without changing the independent answer", async ({ page }) => {
   const requests: string[] = [];
   page.on("request", request => {
     if (["xhr", "fetch", "ping"].includes(request.resourceType())) {
@@ -32,26 +55,47 @@ test("try, compare, follow up and replay without changing the independent answer
     }
   });
   await page.goto(route);
-  const answer = page.getByText(/Your suitcase fits/);
+  const answer = page.getByText(/^Your suitcase fits/);
   const advice = await answer.innerText();
   expect(advice).toContain("5 cm too tall and 6 cm too wide");
+  await expect(ad(page).getByRole("heading", { name: "One bag for both flights" })).toHaveCount(0);
   await expect(ad(page).getByText("Fits", { exact: true })).toHaveCount(1);
   await expect(ad(page).getByText("Too large")).toBeVisible();
+  await expect(product(page)).toHaveCount(0);
+
   await tryButton(page).click();
   await expect(ad(page).getByText("Fits", { exact: true })).toHaveCount(2);
-  await expect(ad(page).getByText("Meets both published size limits.")).toBeVisible();
   await expect(answer).toHaveText(advice);
-  await page.getByRole("button", { name: "Compare my bag" }).click();
+  await product(page).click();
+  const preview = page.getByRole("dialog", { name: "Product preview" });
+  await expect(preview).toBeVisible();
+  await expect(preview).toContainText("Atlas Mini 24L");
+  await expect(preview).toContainText("£39");
+  await expect(preview).toContainText("40 × 30 × 20 cm");
+  await expect(preview).toContainText(/fictional/i);
+  await expect(preview.getByRole("link")).toHaveCount(0);
+  await preview.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(preview).toHaveCount(0);
+  await expect(product(page)).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(preview).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(preview).toHaveCount(0);
+  await expect(product(page)).toBeFocused();
+
+  await compare(page).click();
+  await expect(ad(page).getByText("Fits", { exact: true })).toHaveCount(1);
   await expect(ad(page).getByText("Too large")).toBeVisible();
+  await expect(product(page)).toHaveCount(0);
   await tryButton(page).click();
   await send(page).click();
-  await expect(ad(page)).toHaveCount(0);
-  await expect(page.getByRole("main")).not.toContainText(/Atlas|sponsored|£39/i);
-  await expect(page.getByText(/take the one you already own/)).toBeVisible();
+  await expectBackpackResult(page);
   await expect(answer).toHaveText(advice);
   await page.getByRole("button", { name: "Replay the conversation" }).click();
   await expect(tryButton(page)).toBeVisible();
   await expect(ad(page).getByText("Too large")).toBeVisible();
+  await expect(product(page)).toHaveCount(0);
+  await expect(page.getByRole("status")).toBeEmpty();
   await page.getByRole("button", { name: "Behind the design" }).click();
   await page.getByRole("button", { name: "Close", exact: true }).click();
   await page.getByRole("button", { name: "About this ad" }).click();
@@ -61,7 +105,7 @@ test("try, compare, follow up and replay without changing the independent answer
     .map(entry => Array.from(entry as ArrayLike<unknown>))
     .filter(([type, name]) => type === "event" && String(name).startsWith("ads_demo_"))
   );
-  expect(events).toEqual(["try", "restore", "try", "follow_up", "replay", "design", "about", "dismiss"].map(
+  expect(events).toEqual(["try", "product", "product", "restore", "try", "follow_up", "replay", "design", "about", "dismiss"].map(
     action => ["event", "ads_demo_" + action, {}]
   ));
   const privateData = /\/api\/|atlas|Barcelona|Ryanair|easyJet|backpack|45\D+36\D+20|40\D+30\D+20|38\D+28\D+18/i;
@@ -75,7 +119,7 @@ test("keyboard users can inspect, dismiss and replay the placement", async ({ pa
   const advice = await answer.innerText();
   await about.focus();
   await page.keyboard.press("Enter");
-  const dialog = page.getByRole("dialog");
+  const dialog = page.getByRole("dialog", { name: "About this ad" });
   await expect(dialog).toContainText("Why this ad?");
   await expect(dialog).toContainText("fictional");
   for (const flight of flights) {
@@ -89,29 +133,38 @@ test("keyboard users can inspect, dismiss and replay the placement", async ({ pa
   await expect(answer).toHaveText(advice);
   await expect(send(page)).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("status").filter({ hasText: "That works for both flights." })).toBeVisible();
+  await expectBackpackResult(page);
   await page.getByRole("button", { name: "Replay demo" }).click();
   await expect(tryButton(page)).toBeVisible();
-  await page.getByRole("button", { name: "Behind the design" }).click();
-  await expect(dialog).toContainText("How I’d test it");
-  await dialog.getByRole("button", { name: "Close" }).click();
-  await expect(dialog).toHaveCount(0);
+  const behind = page.getByRole("button", { name: "Behind the design" });
+  await behind.click();
+  const design = page.getByRole("dialog", { name: "Behind the design" });
+  await design.getByText("How the format could scale", { exact: true }).click();
+  await expect(design.getByText(/verified dimensions/)).toBeVisible();
+  await design.getByText("What the advertiser pays for", { exact: true }).click();
+  await expect(design.getByText(/charge for a verified visit/)).toBeVisible();
+  await design.getByText("How I’d test it", { exact: true }).click();
+  await expect(design.getByText(/orders kept after returns per eligible traveler/)).toBeVisible();
+  await design.getByRole("button", { name: "Close" }).click();
+  await expect(design).toHaveCount(0);
+  await expect(behind).toBeFocused();
 });
 
 test("the demo is shareable and links to both sources", async ({ page }) => {
   await page.goto(route);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://www.joschakoepke.com" + route);
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /conversational-ads\/opengraph-image/);
+  const answer = page.getByText(/^Your suitcase fits/);
   for (const flight of flights) {
-    await expect(page.getByRole("link", { name: new RegExp(flight.carrier) })).toHaveAttribute("href", flight.source);
+    await expect(answer.getByRole("link", { name: new RegExp(flight.carrier) })).toHaveAttribute("href", flight.source);
   }
+  await expect(send(page)).toHaveAccessibleName(/Check my backpack.*38 × 28 × 18 cm/);
   await send(page).click();
-  await expect(ad(page)).toHaveCount(0);
-  await expect(page.getByText(/take the one you already own/)).toBeVisible();
+  await expectBackpackResult(page);
 });
 
-for (const [width, height] of [[375, 667], [375, 812], [390, 844], [768, 1024], [1440, 900]]) {
-  test(`the two actions fit at ${width} × ${height} and support reduced motion`, async ({ page }) => {
+for (const [width, height] of [[320, 650], [375, 667], [375, 812], [390, 844], [768, 1024], [1440, 900]]) {
+  test(`conversation actions fit at ${width} × ${height} and support reduced motion`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(route);
@@ -125,6 +178,21 @@ for (const [width, height] of [[375, 667], [375, 812], [390, 844], [768, 1024], 
     await expect(images.nth(3)).toHaveCSS("opacity", "1");
     const thread = page.getByRole("region", { name: "Travel conversation" });
     expect(await thread.evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0);
-    await expect(page.getByRole("button", { name: "Compare my bag" })).toBeInViewport({ ratio: 1 });
+    await expect(compare(page)).toBeInViewport({ ratio: 1 });
+    await expect(product(page)).toBeInViewport({ ratio: 1 });
+    await expect(send(page)).toBeInViewport({ ratio: 1 });
+  });
+}
+
+for (const [width, height] of [[320, 650], [375, 667]]) {
+  test(`dismiss is fully visible at ${width} × ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(route);
+    await page.getByRole("button", { name: "About this ad" }).click();
+    const dismiss = page.getByRole("dialog", { name: "About this ad" }).getByRole("button", { name: "Dismiss ad" });
+    await expect(dismiss).toBeInViewport({ ratio: 1 });
+    await dismiss.click();
+    await expect(ad(page)).toHaveCount(0);
+    await expect(send(page)).toBeFocused();
   });
 }

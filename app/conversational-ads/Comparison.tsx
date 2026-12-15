@@ -38,13 +38,19 @@ export default function Comparison({ flight, trying }: { flight: Flight; trying:
         <rect x={-width / 2} y={-height} width={width} height={height} rx="1.6"
           fill="none" className={styles.outline} strokeWidth="1.7" vectorEffect="non-scaling-stroke" strokeDasharray="4 3" />
       </svg>
-      <span className={styles.badge}>
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <circle cx="8" cy="8" r="7.5" fill="currentColor" />
-          <path d={ok ? "M4.5 8l2.3 2.3 4.7-4.7" : "M5.5 5.5l5 5m0-5-5 5"} stroke="white" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-        {ok ? "Fits" : "Too large"}
-      </span>
+      <Verdict ok={ok} />
     </div>
+  );
+}
+
+export function Verdict({ ok }: { ok: boolean }) {
+  return (
+    <span className={styles.badge} data-fits={ok}>
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <circle cx="8" cy="8" r="7.5" fill="currentColor" />
+        <path d={ok ? "M4.5 8l2.3 2.3 4.7-4.7" : "M5.5 5.5l5 5m0-5-5 5"} stroke="white" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      {ok ? "Fits" : "Too large"}
+    </span>
   );
 }
