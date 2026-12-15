@@ -1,4 +1,4 @@
-import { comparisonFor, offer, returnFee, tripOptions, type Trips } from "./scenario";
+import { comparisonFor, offer, returnFee, tripOptions, type Trips, usd } from "./scenario";
 import styles from "./cost.module.css";
 
 export default function CostComparison({ trips, onSelect }: {
@@ -12,7 +12,7 @@ export default function CostComparison({ trips, onSelect }: {
   return (
     <div className={styles.cost} role="group" aria-label="Trip cost comparison">
       <div className={styles.controls}>
-        <p>Example fee · £{returnFee} per return flight</p>
+        <p>Example fee · {usd(returnFee)} per flight home</p>
         <div role="group" aria-label="Number of trips" className={styles.choices}>
           {tripOptions.map(count => (
             <button key={count} aria-pressed={count === trips} onClick={() => onSelect(count)}>
@@ -27,14 +27,14 @@ export default function CostComparison({ trips, onSelect }: {
           <div className={styles.track} aria-hidden="true">
             <div style={{ width: (fees / maximum) * 100 + "%" }} />
           </div>
-          <strong>£{fees}</strong>
+          <strong>{usd(fees)}</strong>
         </div>
         <div className={styles.row}>
-          <span>Atlas Mini</span>
+          <span>{offer.name}</span>
           <div className={styles.track} aria-hidden="true">
             <div style={{ width: (offer.price / maximum) * 100 + "%" }} />
           </div>
-          <strong>£{offer.price}</strong>
+          <strong>{usd(offer.price)}</strong>
         </div>
         <p>{verdict}</p>
       </div>

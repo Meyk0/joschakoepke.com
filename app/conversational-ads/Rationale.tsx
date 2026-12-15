@@ -3,18 +3,18 @@ import styles from "./rationale.module.css";
 
 type Props = {
   scenario: Scenario;
-  trying: boolean;
+  showingMine: boolean;
   trips: Trips;
   resolved: boolean;
   dismissed: boolean;
   onChoose: (next: Scenario) => void;
 };
 
-function insight({ scenario, trying, trips, resolved, dismissed }: Props) {
+function insight({ scenario, showingMine, trips, resolved, dismissed }: Props) {
   if (resolved) return {
     step: 3,
-    text: "The product still fits. The traveler already owns a bag that works, so the ad disappears.",
-    short: "The backpack works. The need for an ad disappears.",
+    text: "The advertised suitcase still fits. The traveler already owns a bag that works for free, so the ad disappears.",
+    short: "The backpack fits. The traveler no longer needs a new bag, so the ad disappears.",
   };
   if (dismissed) return {
     step: 3,
@@ -24,24 +24,24 @@ function insight({ scenario, trying, trips, resolved, dismissed }: Props) {
   if (scenario === "cost") {
     if (trips === 1) return {
       step: 1,
-      text: "Same bag, different question. A cost comparison shows that paying the fee once is cheaper. Try two trips.",
-      short: "Same listing, now a cost comparison. What changes after two trips?",
+      text: "The traveler asks about price. The ad shows when paying a fee is cheaper than buying its own product. Try two trips.",
+      short: "Same listing, now a cost comparison. Paying once is cheaper. Try two trips.",
     };
     return {
       step: 2,
-      text: "Over " + trips + " trips, buying costs less. The ad can show when its own product is the wrong choice, too. What if you already own a bag that fits?",
+      text: "Over " + trips + " trips, buying costs less. The fees changed the math. The assistant’s answer stayed independent. Now check the backpack.",
       short: "Buying costs less over " + trips + " trips. What if you already own a bag that fits?",
     };
   }
-  if (trying) return {
+  if (showingMine) return {
     step: 2,
-    text: "The retailer supplies the dimensions. The platform checks them against both airlines. Now try the backpack you already own.",
-    short: "The product fits both flights. Now check the bag you already own.",
+    text: "The same limits apply to both bags. The traveler can see why their suitcase misses one limit. Now check the backpack.",
+    short: "Same test, different bag. The suitcase misses one limit. Try the backpack.",
   };
   return {
     step: 1,
-    text: "Two airlines set different limits. The traveler needs proof that one bag fits both. Try the smaller suitcase.",
-    short: "One listing, two ad formats. Try the smaller bag against both airlines’ limits.",
+    text: "The traveler asks for an alternative. The ad shows how it fits both airlines. Compare it with the traveler’s suitcase.",
+    short: "One listing, two ad formats. Compare your bag with the one that fits both.",
   };
 }
 
@@ -55,7 +55,7 @@ export default function Rationale(props: Props) {
       <div className={styles.inner}>
         <div className={styles.concept}>
           <h2>What if ads could <em>prove they fit?</em></h2>
-          <p>The advertiser supplies the product. The conversation sets the constraints. The platform builds the comparison.</p>
+          <p>The seller lists one bag. The platform turns the same listing into a fit check or a cost comparison, depending on the question.</p>
         </div>
         <h3 className={styles.label}>Same product. Different conversation.</h3>
         <div className={styles.switcher} role="group" aria-label="Choose a conversation">
@@ -69,7 +69,7 @@ export default function Rationale(props: Props) {
           <button aria-pressed={scenario === "cost"} onClick={() => onChoose("cost")}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="9.5" />
-              <path d="M15.5 8.5C15 5.6 9 5.8 10 10c.6 2.6 1.2 4.8-1.4 7h7.1M8 12h6" />
+              <path d="M12 5v14M15 8.6C14 6.2 8.9 6.5 8.9 9.4c0 3.5 6.2 1.5 6.2 5.2 0 2.8-5 3.3-6.4.6" />
             </svg>
             Is it worth it?
           </button>

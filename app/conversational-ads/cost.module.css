@@ -24,7 +24,7 @@
   .controls { flex-direction: column; }
   .choices { width: 100%; }
   .choices button { flex: 1; padding: 8px 0; }
-  .row { gap: 6px; grid-template-columns: 66px 1fr 32px; }
+  .row { gap: 6px; grid-template-columns: 66px 1fr 36px; }
   .track div { height: 10px; }
 }
 @media (max-height: 745px) {

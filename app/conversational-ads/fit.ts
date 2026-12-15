@@ -1,4 +1,4 @@
-// Packed exterior dimensions, including wheels and handles, in centimetres.
+// Packed exterior dimensions, including wheels and handles, in inches.
 export type Size = readonly [height: number, width: number, depth: number];
 export type Flight = {
   carrier: string;
@@ -9,25 +9,25 @@ export type Flight = {
 
 export const flights: readonly Flight[] = [
   {
-    carrier: "easyJet",
+    carrier: "American",
     leg: "Outbound",
-    limit: [45, 36, 20],
-    source: "https://www.easyjet.com/en/help/baggage/cabin-bags",
+    limit: [18, 14, 8],
+    source: "https://www.aa.com/web/i18n/travel-info/baggage/carry-on-baggage.html",
   },
   {
-    carrier: "Ryanair",
+    carrier: "Breeze",
     leg: "Return",
-    limit: [40, 30, 20],
-    source: "https://help.ryanair.com/hc/en-gb/articles/12888036565521-Ryanair-s-Bag-Policy",
+    limit: [17, 13, 8],
+    source: "https://www.flybreeze.com/support?a=Bag-Allowance-and-Dimensions---id--EvTT15-VRZWup0Ivwy_VhA",
   },
 ];
 
-export const suitcase: Size = [45, 36, 20];
-export const backpack: Size = [38, 28, 18];
-export const atlas: Size = [40, 30, 20];
+export const suitcase: Size = [18, 14, 8];
+export const backpack: Size = [15, 11, 7];
+export const atlas: Size = [16, 12, 7];
 
 export function dimensions(size: Size) {
-  return size.join(" × ") + " cm";
+  return size.join(" × ") + " in";
 }
 
 function valid(size: Size) {
@@ -50,9 +50,11 @@ export function limitForBoth([outbound, inbound]: readonly Flight[]): Size {
 export function eligible(
   owned: readonly Size[],
   offer: Size | null,
+  intent: "check-policy" | "find-alternative" | "compare-cost",
   itinerary: readonly Flight[] = flights
 ) {
   return (
+    (intent === "find-alternative" || intent === "compare-cost") &&
     itinerary.length === 2 &&
     owned.length > 0 &&
     offer !== null &&

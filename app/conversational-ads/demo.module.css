@@ -43,7 +43,7 @@
   }
   .thread, .footer { grid-column: 2; }
 }
-.top, .top h1, .tools, .icon, .adTop, .product, .productInfo, .try, .badge, .composer, .arrow, .panelHeader {
+.top, .top h1, .tools, .icon, .adTop, .product, .productInfo, .try, .preview, .badge, .composer, .arrow, .panelHeader {
   display: flex;
   align-items: center;
 }
@@ -123,12 +123,12 @@
 .drawing { height: var(--case); width: 100%; display: block; margin: 2px auto; overflow: visible; }
 .original, .mini { transition: transform .45s cubic-bezier(.2,.75,.15,1), opacity .22s; }
 .mini { opacity: 0; transform: translateY(-7px); }
-.flight[data-trying=true] .mini, .flight[data-trying=false] .original {
+.flight[data-mine=false] .mini, .flight[data-mine=true] .original {
   opacity: 1;
   transform: translateY(0);
   transition-delay: .12s;
 }
-.flight[data-trying=true] .original { opacity: 0; transform: translateY(6px); }
+.flight[data-mine=false] .original { opacity: 0; transform: translateY(6px); }
 .outline { stroke: var(--status); transition: stroke .3s ease; }
 .badge { justify-content: center; gap: 5px; line-height: 18px; color: var(--status); font-weight: 600; }
 .product { gap: 12px; margin: 12px 0 14px; padding: 0 2px; }
@@ -140,7 +140,7 @@
 .view:hover { color: #101010; }
 .view span { display: inline-block; transform: scale(1.4); margin-left: 2px; }
 .try, .arrow { background: var(--ink); color: white; border-radius: 100px; }
-.try {
+.try, .preview {
   justify-content: center;
   margin-left: auto;
   flex-shrink: 0;
@@ -150,8 +150,8 @@
   gap: 9px;
 }
 .try:hover, .composer:hover .arrow { background: #3b3b3b; }
-.try[data-trying=true] { color: var(--ink); background: #efefef; }
-.try[data-trying=true]:hover { background: #e5e5e5; }
+.preview { border-radius: 100px; color: #424855; background: #f1f2f4; }
+.preview:hover { background: #e5e5e5; }
 .footer { position: relative; flex: none; padding: 6px 0 max(12px, env(safe-area-inset-bottom)); }
 .footer:before {
   content: "";
@@ -177,8 +177,7 @@
   letter-spacing: -.01em;
 }
 .composer:hover { box-shadow: 0 4px 15px #00000014, 0 1px 4px #00000008; }
-.suggestion { display: flex; gap: 12px; align-items: baseline; margin-right: auto; }
-.suggestion span { font-size: 14px; color: var(--muted); }
+.suggestion { margin-right: auto; }
 .composer > svg { flex-shrink: 0; }
 .arrow { width: 36px; height: 36px; justify-content: center; flex: none; }
 .composer[data-replay=true] {
@@ -276,7 +275,7 @@
 .showcase strong { font-size: 18px; }
 .panel .intro { color: var(--ink); font-weight: 600; font-size: 22px; line-height: 1.25; margin: 6px 0 10px; }
 .notes { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 13px; }
-.links { display: flex; gap: 16px; margin-top: 8px; }
+.links { display: flex; flex-wrap: wrap; gap: 10px 16px; margin-top: 8px; }
 .dismiss { border: 1px solid var(--line); border-radius: 26px; padding: 11px; width: 100%; margin-top: 20px; font-weight: 500; }
 @media (min-width: 665px) {
   .flight {
@@ -319,13 +318,12 @@
   .productInfo { gap: 8px; }
   .product img { width: 27px; height: 36px; }
   .product p, .view { font-size: 13px; }
-  .try { font-size: 13px; min-height: 44px; padding: 10px 12px; }
+  .try, .preview { font-size: 13px; min-height: 44px; padding: 10px 12px; }
   .try svg { display: none; }
   .footer { padding-block: 4px max(8px, env(safe-area-inset-bottom)); }
   .composer { padding: 9px 10px 9px 16px; border-radius: 26px; font-size: 14px; gap: 8px; }
-  .suggestion { flex-direction: column; gap: 0; margin-left: 4px; }
-  .suggestion strong { font-size: 15px; }
-  .suggestion span, .verdicts li { font-size: 13px; }
+  .suggestion { margin-left: 4px; font-size: 15px; }
+  .verdicts li { font-size: 13px; }
   .footer small { font-size: 11px; margin-top: 8px; }
   .dialog { width: 100%; margin: auto 0 0; border-radius: 24px 24px 0 0; }
   .panel { padding-bottom: max(26px, env(safe-area-inset-bottom)); }
@@ -375,14 +373,14 @@
 }
 @media (max-width: 383px) {
   .ad h2 { font-size: 13px; }
-  .try { padding-inline: 10px; }
+  .try, .preview { padding-inline: 10px; }
   .productInfo { gap: 6px; }
   .product img { width: 24px; height: 32px; }
 }
 @media (max-width: 365px) {
   .top h1 svg { display: none; }
   .demo { --gutter: 10px; }
-  .try { font-size: 12px; padding-inline: 8px; }
+  .try, .preview { font-size: 12px; padding-inline: 8px; }
   .showcase { gap: 12px; }
 }
 @media (max-width: 342px) {

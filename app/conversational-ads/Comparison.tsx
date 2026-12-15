@@ -2,31 +2,30 @@ import { caseArt } from "./artwork";
 import { atlas, dimensions, fits, suitcase, type Flight } from "./fit";
 import styles from "./demo.module.css";
 
-export default function Comparison({ flight, trying }: { flight: Flight; trying: boolean }) {
+export default function Comparison({ flight, showingMine }: { flight: Flight; showingMine: boolean }) {
   const { carrier, leg, limit } = flight;
-  const ok = fits(trying ? atlas : suitcase, limit);
+  const ok = fits(showingMine ? suitcase : atlas, limit);
   const [height, width] = limit;
-  // One coordinate unit is one centimetre. Align each bag to the floor.
-  // Both cases have the same 20 cm depth, also checked by fits().
+  // Both diagrams share one unit per inch. Depth is checked separately by fits().
   const pattern = "over-" + carrier;
   const over = !fits(suitcase, limit);
 
   return (
-    <div className={styles.flight} data-fits={ok} data-trying={trying}>
+    <div className={styles.flight} data-fits={ok} data-mine={showingMine}>
       <div className={styles.carrier}>{carrier} <span>· {leg}</span></div>
       <div className={styles.measurement}>{dimensions(limit)}</div>
-      <svg className={styles.drawing} viewBox="-31 -50 62 56" aria-hidden="true">
+      <svg className={styles.drawing} viewBox="-12 -20 24 22" aria-hidden="true">
         <defs>
           <radialGradient id={"floor-" + carrier}>
             <stop stopOpacity=".28" />
             <stop offset="1" stopOpacity="0" />
           </radialGradient>
-          <pattern id={pattern} width="2.6" height="2.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <rect width="2.6" height="2.6" fill="#ff5146" fillOpacity=".36" />
-            <path d="M0 0V2.6" stroke="#ffafa6" strokeWidth=".9" />
+          <pattern id={pattern} width="1" height="1" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="1" height="1" fill="#ff5146" fillOpacity=".36" />
+            <path d="M0 0V1" stroke="#ffafa6" strokeWidth=".35" />
           </pattern>
         </defs>
-        <ellipse cx="0" cy="0.6" rx="24" ry="3.7" fill={`url(#floor-${carrier})`} />
+        <ellipse cx="0" cy=".2" rx="9.6" ry="1.5" fill={`url(#floor-${carrier})`} />
         <g className={styles.original}>
           <image href={caseArt.original} x={-suitcase[1] / 2} y={-suitcase[0]} width={suitcase[1]} height={suitcase[0]} />
           {over && (
@@ -35,7 +34,7 @@ export default function Comparison({ flight, trying }: { flight: Flight; trying:
           )}
         </g>
         <image className={styles.mini} href={caseArt.atlas} x={-atlas[1] / 2} y={-atlas[0]} width={atlas[1]} height={atlas[0]} />
-        <rect x={-width / 2} y={-height} width={width} height={height} rx="1.6"
+        <rect x={-width / 2} y={-height} width={width} height={height} rx=".6"
           fill="none" className={styles.outline} strokeWidth="1.7" vectorEffect="non-scaling-stroke" strokeDasharray="4 3" />
       </svg>
       <Verdict ok={ok} />
