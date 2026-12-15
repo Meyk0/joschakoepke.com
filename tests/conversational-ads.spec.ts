@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { atlas, backpack, eligible, fits, flights, limitForBoth, suitcase } from "../app/conversational-ads/fit";
+import { atlas, backpack, evaluateFit, fits, flights, limitForBoth, suitcase } from "../app/conversational-ads/fit";
 
 const route = "/conversational-ads";
 const compareOwn = (page: Page) => page.getByRole("button", { name: "Compare my bag" });
@@ -7,8 +7,8 @@ const showOffer = (page: Page) => page.getByRole("button", { name: "Show Atlas M
 const product = (page: Page) => page.getByRole("button", { name: "View product" });
 const send = (page: Page) => page.getByRole("button", { name: /Check my backpack/ });
 const ad = (page: Page) => page.getByRole("complementary", { name: "Sponsored by Atlas Travel" });
-const fitScenario = (page: Page) => page.getByRole("button", { name: "Will it fit?", exact: true });
-const costScenario = (page: Page) => page.getByRole("button", { name: "Is it worth it?", exact: true });
+const fitScenario = (page: Page) => page.getByRole("button", { name: "Bag fit", exact: true });
+const costScenario = (page: Page) => page.getByRole("button", { name: "Bag cost", exact: true });
 const costs = (page: Page) => ad(page).getByRole("group", { name: "Trip cost comparison" });
 const tripCount = (page: Page, count: number) => costs(page).getByRole("button", {
   name: count === 1 ? "1 trip" : `${count} trips`,
@@ -35,7 +35,7 @@ async function expectDemoEvents(page: Page, actions: string[]) {
 }
 
 function expectNoPrivateDemoRequests(requests: string[]) {
-  const privateData = /\/api\/|atlas|Breeze|American|backpack|18\D+14\D+8|16\D+12\D+7|15\D+11\D+7|\$\s*\d+|\b\d+\s+trips?\b|\btrips?(?:_count)?["']?\s*[:=]\s*["']?[123]\b/i;
+  const privateData = /\/api\/|atlas|Breeze|American|backpack|Grove Home|Linden|baseboards|(?:28|30|32)\s*×\s*(?:12|13|14)|18\D+14\D+8|16\D+12\D+7|15\D+11\D+7|\$\s*\d+|\b\d+\s+trips?\b|\btrips?(?:_count)?["']?\s*[:=]\s*["']?[123]\b/i;
   expect(requests.filter(payload => privateData.test(decodeURI(payload)))).toEqual([]);
 }
 
@@ -48,7 +48,7 @@ async function expectBackpackResult(page: Page) {
   await expect(result.getByRole("link")).toHaveCount(2);
   await expect(result.getByText("Fits", { exact: true })).toHaveCount(2);
   for (const flight of flights) {
-    const carrierLink = page.getByRole("link", { name: flight.carrier, exact: true });
+    const carrierLink = page.getByRole("link", { name: flight.label, exact: true });
     const verdict = result.getByRole("listitem").filter({ has: carrierLink });
     const source = verdict.getByRole("link");
     await expect(source).toBeVisible();
@@ -64,15 +64,27 @@ test("the offer must meet every limit and fill an unmet need", () => {
   expect(limitForBoth(flights)).toEqual([17, 13, 8]);
   expect(flights.map(flight => fits(suitcase, flight.limit))).toEqual([true, false]);
   expect(flights.map(flight => fits(atlas, flight.limit))).toEqual([true, true]);
-  expect(eligible([suitcase], atlas, "check-policy")).toBe(false);
-  expect(eligible([suitcase], atlas, "find-alternative")).toBe(true);
-  expect(eligible([suitcase], atlas, "compare-cost")).toBe(true);
-  expect(eligible([suitcase, backpack], atlas, "find-alternative")).toBe(false);
-  expect(eligible([suitcase], [17, 13, 9], "find-alternative")).toBe(false);
-  expect(eligible([suitcase], null, "compare-cost")).toBe(false);
-  expect(eligible([suitcase], [16, 12, NaN], "compare-cost")).toBe(false);
-  expect(eligible([suitcase], atlas, "find-alternative", [flights[0]])).toBe(false);
-  expect(eligible([suitcase], atlas, "find-alternative", [flights[0], { ...flights[1], source: "" }])).toBe(false);
+  expect(evaluateFit([suitcase], atlas, "check-policy", flights, 2)).toBe("no-intent");
+  expect(evaluateFit([suitcase], atlas, "find-alternative", flights, 2)).toBe("eligible");
+  expect(evaluateFit([suitcase], atlas, "compare-cost", flights, 2)).toBe("eligible");
+  expect(evaluateFit([suitcase, backpack], atlas, "find-alternative", flights, 2)).toBe("already-owned");
+  expect(evaluateFit([suitcase], [17, 13, 9], "find-alternative", flights, 2)).toBe("too-large");
+  expect(evaluateFit([suitcase], null, "compare-cost", flights, 2)).toBe("incomplete");
+  expect(evaluateFit([suitcase], [16, 12, NaN], "compare-cost", flights, 2)).toBe("incomplete");
+  expect(evaluateFit([suitcase], atlas, "find-alternative", [flights[1]], 2)).toBe("incomplete");
+  expect(evaluateFit([suitcase], atlas, "find-alternative", [], 2)).toBe("incomplete");
+  expect(evaluateFit([suitcase], atlas, "find-alternative", [flights[0], { ...flights[1], source: "" }], 2)).toBe("incomplete");
+});
+
+test("the same rules handle floor space, changes in size and incompatible dimensions", () => {
+  const room = [{ label: "Nook", detail: "Floor space", limit: [30, 14] as const, source: "Shopper" }];
+  expect(evaluateFit([[32, 13]], [28, 12], "find-alternative", room, 1)).toBe("eligible");
+  expect(evaluateFit([[32, 13]], [30, 14], "find-alternative", room, 1)).toBe("eligible");
+  expect(evaluateFit([[32, 13]], [31, 12], "find-alternative", room, 1)).toBe("too-large");
+  expect(evaluateFit([[32, 13]], [28, 15], "find-alternative", room, 1)).toBe("too-large");
+  expect(evaluateFit([[32, 13]], [28, 0], "find-alternative", room, 1)).toBe("incomplete");
+  expect(evaluateFit([suitcase], [16, 12], "find-alternative", flights, 2)).toBe("incomplete");
+  expect(evaluateFit([[32, 13]], atlas, "find-alternative", room, 1)).toBe("incomplete");
 });
 
 test.beforeEach(async ({ page }) => {
@@ -143,7 +155,7 @@ test("keyboard users can inspect, dismiss and replay the placement", async ({ pa
   await expect(dialog).toContainText("Why this ad?");
   await expect(dialog).toContainText("fictional");
   for (const flight of flights) {
-    await expect(dialog.getByRole("link", { name: flight.carrier + " policy ↗", exact: true })).toHaveAttribute("href", flight.source);
+    await expect(dialog.getByRole("link", { name: flight.label + " policy ↗", exact: true })).toHaveAttribute("href", flight.source);
   }
   await page.keyboard.press("Escape");
   await expect(about).toBeFocused();
@@ -164,7 +176,7 @@ test("keyboard users can inspect, dismiss and replay the placement", async ({ pa
   await design.getByText("What the advertiser pays for", { exact: true }).click();
   await expect(design.getByText(/charge for a verified visit/)).toBeVisible();
   await design.getByText("How I’d test it", { exact: true }).click();
-  await expect(design.getByText(/orders kept after returns per eligible traveler/)).toBeVisible();
+  await expect(design.getByText(/orders kept after returns per eligible shopper/)).toBeVisible();
   await design.getByRole("button", { name: "Close" }).click();
   await expect(design).toHaveCount(0);
   await expect(behind).toBeFocused();
@@ -176,7 +188,7 @@ test("the demo is shareable and links to both sources", async ({ page }) => {
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /conversational-ads\/opengraph-image/);
   const answer = page.getByText(/^Your suitcase fits/);
   for (const flight of flights) {
-    await expect(answer.getByRole("link", { name: new RegExp(flight.carrier) })).toHaveAttribute("href", flight.source);
+    await expect(answer.getByRole("link", { name: new RegExp(flight.label) })).toHaveAttribute("href", flight.source);
   }
   await expect(send(page)).toHaveAccessibleName("Check my backpack");
   await send(page).click();
@@ -188,7 +200,7 @@ test("cost comparison shows example totals and tracks actions without sending va
   await page.goto(route);
   await expect(fitScenario(page)).toHaveAttribute("aria-pressed", "true");
   await expect(costScenario(page)).toHaveAttribute("aria-pressed", "false");
-  await fitScenario(page).focus();
+  await page.getByRole("button", { name: "Shelf fit", exact: true }).focus();
   await page.keyboard.press("Tab");
   await expect(costScenario(page)).toBeFocused();
   await page.keyboard.press("Space");
@@ -235,11 +247,41 @@ test("cost comparison shows example totals and tracks actions without sending va
   await preview.getByRole("button", { name: "Close", exact: true }).click();
   await send(page).click();
   await expect(page.getByRole("status")).toContainText("$0");
+  await expect(rationale(page).getByText("$0 with backpack")).toBeVisible();
+  await expect(rationale(page)).not.toContainText("$135");
   await fitScenario(page).click();
   await expect(page.getByText(/^Your suitcase fits/)).toContainText("1 inch too tall and 1 inch too wide");
   await expect(fitScenario(page)).toHaveAttribute("aria-pressed", "true");
   await expect(costScenario(page)).toHaveAttribute("aria-pressed", "false");
   await expectDemoEvents(page, ["cost", "trips", "trips", "product", "follow_up", "fit"]);
+  expectNoPrivateDemoRequests(requests);
+});
+
+test("cost claims require a verified fit and the inspector keeps input values local", async ({ page }) => {
+  const requests = collectDemoRequests(page);
+  await page.goto(route);
+  await costScenario(page).click();
+  await tripCount(page, 2).click();
+  const trigger = page.getByRole("button", { name: "See inputs" });
+  const panel = page.getByRole("dialog", { name: "Format inputs" });
+  const omit = panel.getByRole("checkbox", { name: "Omit product depth" });
+  await trigger.click();
+  await expect(panel).toContainText("$45 × 2 trips = $90");
+  await expect(panel).toContainText("Buying the bag costs $15 less.");
+  await omit.check();
+  await expect(panel).toContainText("No ad");
+  await page.keyboard.press("Escape");
+  await expect(ad(page)).toHaveCount(0);
+  await expect(page.getByText(/^You’d save money/)).toBeVisible();
+  await trigger.click();
+  await omit.uncheck();
+  await page.keyboard.press("Escape");
+  await expect(tripCount(page, 2)).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Shelf fit" }).click();
+  await trigger.click();
+  await omit.check();
+  await page.keyboard.press("Escape");
+  await expectDemoEvents(page, ["cost", "trips", "inputs", "inputs", "shelf", "inputs"]);
   expectNoPrivateDemoRequests(requests);
 });
 

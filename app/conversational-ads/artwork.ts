@@ -70,3 +70,44 @@ function suitcaseArtwork(mini: boolean) {
 }
 
 export const caseArt = { original: suitcaseArtwork(false), atlas: suitcaseArtwork(true) };
+
+// Front-facing catalog illustrations for the two bookcases.
+function shelving(oak: boolean) {
+  const wood = oak ? ["#a46638", "#d8a467", "#efc58a", "#9c6232"] : ["#293a47", "#596c79", "#7c929e", "#263641"];
+  const books = (x: number, y: number, paints: string[]) => paints.map((paint, i) => {
+    const h = [53, 56, 49, 57, 58, 42][i];
+    return `<g transform="translate(${x+i*12} ${y-h})">
+      <rect width="12" height="${h}" rx="1.7" fill="${paint}"/>
+      <path stroke="#fef6da" stroke-width="1.8" opacity=".7" d="M2 6h8 M2 ${h-8}h8"/>
+      <rect width="12" height="${h}" fill="url(#shade)"/></g>`;
+  }).join("");
+  const plank = (y: number) => `<rect y="${y}" width="280" height="12" rx="1" fill="url(#grain)"/>
+    <path d="M1 ${y+1}h278" stroke="#fff" opacity=".35"/>`;
+  const source = `<svg xmlns="http://www.w3.org/2000/svg" width="280" height="224" viewBox="0 0 280 224">
+    <defs>
+      <linearGradient id="grain"><stop stop-color="${wood[0]}"/><stop offset=".04" stop-color="${wood[1]}"/>
+      <stop offset=".33" stop-color="${wood[2]}"/><stop offset=".76" stop-color="${wood[1]}"/><stop offset="1" stop-color="${wood[0]}"/></linearGradient>
+      <linearGradient id="dark" x2="0" y2="1"><stop stop-color="#170e08" stop-opacity=".61"/><stop offset=".42" stop-color="#22130b" stop-opacity=".18"/><stop offset=".94" stop-color="#22130b" stop-opacity=".07"/><stop offset="1" stop-color="#22130b" stop-opacity=".34"/></linearGradient>
+      <linearGradient id="shade"><stop stop-color="#030d12" stop-opacity=".35"/><stop offset=".42" stop-color="#fff" stop-opacity=".09"/><stop offset="1" stop-color="#0d1723" stop-opacity=".25"/></linearGradient>
+      <linearGradient id="clay"><stop stop-color="#bda586"/><stop offset=".32" stop-color="#fff9e7"/><stop offset="1" stop-color="#b0a083"/></linearGradient>
+    </defs>
+    <path d="M16 187h21l-7 37H18z M243 187h21l-2 37h-12z" fill="${wood[3]}"/>
+    <rect y="3" width="280" height="193" rx="3" fill="url(#grain)"/>
+    <rect x="12" y="10" width="256" height="176" fill="${wood[1]}"/>
+    <rect x="12" y="10" width="256" height="82" fill="url(#dark)"/>
+    <rect x="12" y="102" width="256" height="82" fill="url(#dark)"/>
+    <path fill="${wood[0]}" d="M12 12h6v172h-6z M262 12h6v172h-6z"/>
+    ${books(26,92,["#cf7249","#29585e","#e5ce9a","#f7ecd2","#344759"])}
+    <path fill="#faf0de" d="M90 37l13-4 15 55-13 4z"/>
+    <path d="M173 64q13-7 13-18V37h22v9q1 11 13 18c7 8 3 23-6 28h-36q-13-10-6-28z" fill="url(#clay)"/>
+    <path d="M196 38q-3-16-14-19 1 13 14 13m0-2q6-15 17-12-4 10-17 12" fill="#495f47"/>
+    <rect x="29" y="135" width="93" height="49" rx="6" fill="#c89a67"/>
+    <path stroke="#8c5e3c" d="M30 141h91m-91 8h91m-91 8h91m-91 8h91m-91 8h91m-91 8h91" stroke-width="3" opacity=".48"/>
+    <rect x="62" y="143" width="24" height="8" rx="4" fill="#513725"/>
+    ${books(175,184,["#324553","#f1e9d1","#6c8b80","#e1b85d","#eff2e6","#995443"])}
+    ${plank(0)}${plank(92)}${plank(184)}
+  </svg>`;
+  return "data:image/svg+xml;base64," + btoa(source);
+}
+
+export const shelfArt = { linden: shelving(true), original: shelving(false) };

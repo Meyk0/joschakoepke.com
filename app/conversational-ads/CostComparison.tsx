@@ -1,11 +1,12 @@
-import { comparisonFor, offer, returnFee, tripOptions, type Trips, usd } from "./scenario";
+import { comparisonFor, type Listing, returnFee, tripOptions, type Trips, usd } from "./scenario";
 import styles from "./cost.module.css";
 
-export default function CostComparison({ trips, onSelect }: {
+export default function CostComparison({ offer, trips, onSelect }: {
+  offer: Listing;
   trips: Trips;
   onSelect: (next: Trips) => void;
 }) {
-  const { fees, verdict } = comparisonFor(trips);
+  const { fees, verdict } = comparisonFor(trips, offer.price);
   // A fixed axis keeps the one-time purchase in place while the fee bar grows.
   const maximum = Math.max(offer.price, returnFee * Math.max(...tripOptions));
 

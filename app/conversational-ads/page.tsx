@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Demo from "./Demo";
 
 const title = "What if ads could prove they fit? | Joscha Koepke";
-const description = "One bag, two questions. Check whether it fits both airlines, compare the price with baggage fees, then try a backpack you already own.";
+const description = "Try the same fit check on a carry-on and a bookshelf, compare the bag with travel fees, and see when a sponsored placement disappears.";
 const url = "https://www.joschakoepke.com/conversational-ads";
 
 export const metadata: Metadata = {

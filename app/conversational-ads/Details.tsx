@@ -1,27 +1,81 @@
 import { useEffect, useRef } from "react";
-import { dimensions, flights } from "./fit";
-import { offer, returnFee, type Scenario, usd } from "./scenario";
-import { caseArt } from "./artwork";
+import { backpack, dimensions, flights } from "./fit";
+import { comparisonFor, returnFee, type Placement, type Trips, usd } from "./scenario";
 import styles from "./demo.module.css";
 
-const titles = { design: "Behind the design", ad: "About this ad", product: "Product preview" };
+const titles = { design: "Behind the design", inputs: "Format inputs", ad: "About this ad", product: "Product preview" };
 export type Panel = keyof typeof titles;
 
-function ProductPreview() {
+function ProductPreview({ placement }: { placement: Placement }) {
+  const { listing } = placement;
   return (
     <>
       <div className={styles.showcase}>
-        <img src={caseArt.atlas} alt="Orange hard-shell suitcase with wheels" width="112" height="149" />
+        <img src={listing.image} alt={listing.alt} width="112" height="149" />
         <div>
-          <p>{offer.brand} · Sponsored</p>
-          <h3>{offer.name}</h3>
-          <strong>{usd(offer.price)}</strong>
+          <p>{listing.brand} · Sponsored</p>
+          <h3>{listing.name}</h3>
+          <strong>{usd(listing.price)}</strong>
         </div>
       </div>
-      <h3>Exterior dimensions</h3>
-      <p>{dimensions(offer.size)}, including the handle and wheels. It meets both airlines’ underseat size limits.</p>
+      <h3>{placement.scenario === "shelf" ? "Assembled footprint" : "Exterior dimensions"}</h3>
+      <p>{dimensions(listing.size)}. {listing.measuredAs}.</p>
       <h3>What would happen here?</h3>
-      <p>In a live ad, you’d go to this bag on the retailer’s site. Atlas Travel and its product are fictional. This preview stays on the page. No chat details go to a retailer.</p>
+      <p>In a live ad, you’d go to this item on the retailer’s site. The brand and listing are fictional. This preview stays on the page. No chat details go to a retailer.</p>
+    </>
+  );
+}
+
+type Inputs = {
+  placement: Placement;
+  trips: Trips;
+  onOmitDepth: (omit: boolean) => void;
+};
+
+function FormatInputs({ placement, trips, onOmitDepth }: Inputs) {
+  const { scenario, listing, limits, owned, resolved, result, omitDepth, format } = placement;
+  const decision = {
+    eligible: scenario === "cost" ? comparisonFor(trips, listing.price).verdict : scenario === "shelf"
+      ? "The assembled footprint fits within both measurements. Height and delivery access are outside this check."
+      : "All three exterior dimensions meet both airlines’ personal item limits.",
+    incomplete: "Depth is missing. Both the fit check and any savings claim require a verified fit.",
+    "already-owned": "The shopper’s own backpack meets both limits. There’s no remaining need for a replacement.",
+    "too-large": "The revised measurement rules out this listing. The product is wider than the opening.",
+    dismissed: "The shopper dismissed the ad. Replay the conversation to reset that choice.",
+    "no-intent": "A policy question alone doesn’t justify an ad.",
+  }[result];
+  return (
+    <>
+      <p>These sample inputs drive the live comparison. The seller supplies a listing and never receives the chat.</p>
+      <div className={styles.inputs}>
+        <div>
+          <h3>Seller listing</h3>
+          <p>{listing.name} · {usd(listing.price)}</p>
+          <p>{omitDepth ? listing.size.slice(0, -1).join(" × ") + " × ? in" : dimensions(listing.size)} · {scenario === "shelf" ? "assembled footprint" : "exterior, wheels included"}</p>
+        </div>
+        <div>
+          <h3>Shopper’s question</h3>
+          <p>{scenario === "shelf" ? "Find a narrower shelf" : scenario === "cost" ? "Compare buying with paying fees" : "Find a smaller bag"}</p>
+          <p>{owned.name} · {dimensions(owned.size)}</p>
+          {scenario === "shelf" && <p>Measured nook · {dimensions(limits[0].limit)}</p>}
+          {scenario === "cost" && <p>Suitcase fee · {usd(returnFee)} × {trips} {trips === 1 ? "trip" : "trips"} = {usd(trips * returnFee)}</p>}
+          {scenario !== "shelf" && resolved && <p>Packed backpack · {dimensions(backpack)}</p>}
+          {scenario === "cost" && resolved && <p>Backpack fee · $0</p>}
+        </div>
+        {scenario !== "shelf" && <div>
+          <h3>Airline policies</h3>
+          {limits.map(item => <p key={item.label}>{item.label} · {dimensions(item.limit)}</p>)}
+        </div>}
+      </div>
+      <label className={styles.omit}>
+        <input type="checkbox" checked={omitDepth} onChange={e => onOmitDepth(e.currentTarget.checked)} />
+        Omit product depth
+      </label>
+      <div className={styles.decision} aria-live="polite" aria-atomic="true">
+        <strong>{result === "eligible" ? format : "No ad"}</strong>
+        <p>{decision}</p>
+      </div>
+      <p className={styles.caption}>This guided demo uses scripted questions and local calculations. Switching conversations or replaying restores the sample data.</p>
     </>
   );
 }
@@ -29,39 +83,39 @@ function ProductPreview() {
 function DesignNotes() {
   return (
     <>
-      <p className={styles.intro}>One product listing can answer two very different questions.</p>
-      <p>Ask about fit and the ad checks three dimensions against two airlines’ limits. Ask about value and it compares a one-time purchase with repeated fees. It can even show you when to skip the purchase.</p>
-      <p>This is a guided simulation. Your browser runs both comparisons using a fictional product. The example assumes one {usd(returnFee)} carry-on fee on the Breeze flight home each trip, and none on American. Actual fees vary by fare and flight.</p>
-      <h3>When does an ad belong?</h3>
-      <p>A baggage policy question alone shouldn’t trigger an ad. Here the traveler asks about buying an alternative. Once their own packed backpack fits, the reason to show the ad is gone.</p>
+      <p className={styles.intro}>When does an interactive ad earn the extra space?</p>
+      <p>A shopper can compare a listing with something they own, or change the number of trips to see when buying costs less. Each answer stands on its own if the ad disappears.</p>
+      <p>Try <strong>Shelf fit</strong> to reuse the bag’s fit check with another seller. Try <strong>Bag cost</strong> to reuse the original listing with a different question. In <strong>See inputs</strong>, omit a required measurement.</p>
       <details>
         <summary>How the format could scale</summary>
-        <p>A retailer supplies verified dimensions, current price, availability and a product link. The platform picks a reusable comparison based on the traveler’s question. The retailer never needs the chat or a custom app.</p>
-        <p>The platform would check the data and run the math. If the limits are unknown or the product fails a check, it should skip the ad.</p>
-        <ul className={styles.examples}>
-          <li><strong>Furniture</strong> Compare a boxed sofa with a doorway.</li>
-          <li><strong>Electronics</strong> Check charger compatibility with a laptop.</li>
-          <li><strong>Hotels</strong> Compare travel times to stops on an itinerary.</li>
-        </ul>
+        <p>A catalog supplies verified dimensions, price, image and availability. A model could identify the question and relevant constraints, then choose from tested components. Code checks the measurements and calculates the totals.</p>
+        <p>The illustrations here are custom. If a product photo is angled or cropped, I’d draw a simple outline to scale and keep the photo in the listing.</p>
+        <p>The same fit check can use three exterior dimensions for luggage or two for floor space. A missing value, unreliable source or failed check should block the claim. A policy question alone shouldn’t trigger an ad.</p>
       </details>
       <details>
         <summary>What the advertiser pays for</summary>
-        <p>I’d charge for a verified visit to the retailer’s product page. Checking a fit, comparing costs and replaying the conversation would be free. This prototype only opens a local product preview.</p>
+        <p>I’d charge for a verified visit to the retailer’s product page. Comparing options, changing inputs and replaying the conversation would be free. No seller receives the conversation.</p>
       </details>
       <details>
         <summary>How I’d test it</summary>
-        <p>Randomly assign eligible travelers to this comparison, a static ad for the same bag or no ad. Measure suitable bag choices, unnecessary purchases and trust in each group.</p>
-        <p>Compare orders kept after returns per eligible traveler using consented purchase data across all three groups. Clicks alone can’t tell us which sales the ad caused.</p>
+        <p>First, measure how often shopping requests have complete, current product and context data. Count requests that never produce an impression, too.</p>
+        <p>Randomly assign eligible shoppers to an interactive comparison, a static card with the same product and fit facts, or no ad. Keep the answer identical. Apply the same removal rules to both ad formats.</p>
+        <p>Measure how often shoppers choose a suitable option, including keeping what they own. Check trust and incorrect fit claims. Compare orders kept after returns per eligible shopper using comparable, consented data across all groups.</p>
+        <p>If the interaction doesn’t improve decisions over the static card, keep the smaller card.</p>
+      </details>
+      <details>
+        <summary>What’s simulated?</summary>
+        <p>This is an independent prototype. The conversations, products and prices are fictional. No live model selects an ad. Your browser runs the comparisons. The example assumes a {usd(returnFee)} carry-on fee on each flight home and none on the outbound flight. Actual fees vary.</p>
       </details>
     </>
   );
 }
-export function Details({ panel, scenario, onClose, onDismiss }: {
+export function Details({ panel, placement, trips, onOmitDepth, onClose, onDismiss }: Inputs & {
   panel: Panel;
-  scenario: Scenario;
   onClose: () => void;
   onDismiss: () => void;
 }) {
+  const { scenario, listing } = placement;
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current!;
@@ -91,24 +145,27 @@ export function Details({ panel, scenario, onClose, onDismiss }: {
         {panel === "ad" && (
           <>
             <h3>Why this ad?</h3>
-            {scenario === "fit" ?
+            {scenario === "shelf" ?
+              <p>You asked about buying a narrower shelf. The listing’s assembled width and depth fit the stated floor space. The check doesn’t cover height or delivery access.</p> :
+              scenario === "fit" ?
               <p>You asked for a bag that fits both flights. Your suitcase exceeds Breeze’s limit. The Atlas Mini meets both limits.</p> :
               <p>You asked whether a smaller bag would save money. The Atlas Mini fits both flights. The comparison uses your example of {usd(returnFee)} per flight home.</p>}
             <button className={styles.dismiss} onClick={() => { ref.current?.close(); onDismiss(); }}>Dismiss ad</button>
-            <h3>What does Atlas Travel see?</h3>
-            <p>Nothing. The sponsor, product and price are fictional. Both comparisons run in your browser.</p>
+            <h3>What does {listing.brand} see?</h3>
+            <p>Nothing. The sponsor, product and price are fictional. All comparisons run in your browser.</p>
             <h3>Does the ad affect the answer?</h3>
-            <p>No. The answer uses only the trip details and the bags you own. Dismissing the ad leaves the answer unchanged.</p>
+            <p>No. The answer uses only the details you provide and any relevant policies. Dismissing the ad leaves the answer unchanged.</p>
           </>
         )}
         {panel === "design" && <DesignNotes />}
-        {panel === "product" && <ProductPreview />}
-        {panel !== "product" && <div className={styles.notes}>
+        {panel === "product" && <ProductPreview placement={placement} />}
+        {panel === "inputs" && <FormatInputs placement={placement} trips={trips} onOmitDepth={onOmitDepth} />}
+        {(panel === "design" || (panel === "ad" && scenario !== "shelf")) && <div className={styles.notes}>
           <p>US personal item limits checked December 14, 2026. Include handles and wheels. The bag must also fit under the seat.</p>
           <div className={styles.links}>
             {flights.map(flight => (
-              <a key={flight.carrier} href={flight.source} target="_blank" rel="noopener noreferrer">
-                {flight.carrier} policy ↗
+              <a key={flight.label} href={flight.source} target="_blank" rel="noopener noreferrer">
+                {flight.label} policy ↗
               </a>
             ))}
             <a href="https://www.flybreeze.com/support?a=Our-Bundle-Options---id--n5VERvdbTUGFLiW8w2HcHw" target="_blank" rel="noopener noreferrer">Fare options ↗</a>
